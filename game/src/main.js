@@ -37,7 +37,7 @@ const S = {
   score: 0, combo: 1, bestCombo: 1, delivered: 0, hooked: 0, timeLeft: 90,
   ringZ: 0.62, ringX: 0.12, ringAlt: 120, msg: "", msgT: 0,
   whipCharge: 0.72, shake: 0, flash: 0, muted: false, logGrade: "",
-  balloons: [], storms: [], currents: [], islands: [], clouds: [], gulls: [],
+  balloons: [], storms: [], currents: [], islands: [], clouds: [], gulls: [], gates: [], gatesHit: 0,
 };
 function resetWorld() {
   seed = 7;
@@ -52,6 +52,7 @@ function resetWorld() {
     S.balloons.push({ x: rr(-0.75, 0.75), alt: rr(60, 340), z: 0.25 + i * 0.13, col: CRATE_COLS[i % 6], got: false, bob: rr(0, 6) });
   S.storms = [{ x: 0.78, alt: 300, z: 0.55 }, { x: -0.85, alt: 180, z: 0.9 }];
   S.currents = [{ x: -0.45, alt: 150, z: 0.4 }, { x: 0.35, alt: 260, z: 0.78 }];
+  S.gates = [{ x: 0.16, alt: 235, z: 0.50, hit: false }, { x: -0.38, alt: 165, z: 0.86, hit: false }];
   S.gulls = [];
   for (let i = 0; i < 9; i++) S.gulls.push({ x: rr(-1, 1), y: rr(0.05, 0.5), z: rr(0.2, 1), ph: rr(0, 6) });
 }
@@ -102,6 +103,12 @@ function rrect(x, y, w, h, r, fill, stroke, lw) {
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); }
 }
+function tag(str, x, y, size, col) { // world label on a dark pill, clamped on-screen
+  const w = str.length * size * 0.64 + 16;
+  x = clamp(x, Math.max(w / 2 + 6, y > 120 ? 188 : 0), Math.min(W - w / 2 - 6, y > 120 ? W - 188 : W));
+  rrect(x - w / 2, y - size * 0.78, w, size * 1.56, size * 0.5, "rgba(8,26,38,0.62)", "rgba(184,255,233,0.35)", 1);
+  text(str, x, y + 1, size, col, "center");
+}
 function grad(x0, y0, x1, y1, stops) {
   const g = ctx.createLinearGradient(x0, y0, x1, y1);
   stops.forEach(s => g.addColorStop(s[0], s[1]));
@@ -110,12 +117,19 @@ function grad(x0, y0, x1, y1, stops) {
 
 // ---------- scenery ----------
 function drawSky() {
-  ctx.fillStyle = grad(0, 0, 0, HORIZON + 30, [[0, "#1b3a6b"], [0.42, "#2e6ea6"], [0.74, "#7fc4c9"], [0.93, "#ffd9a0"], [1, "#ffb877"]]);
+  ctx.fillStyle = grad(0, 0, 0, HORIZON + 30, [[0, "#1b365d"], [0.42, "#4a5a94"], [0.72, "#c96f7a"], [0.92, "#ffb877"], [1, "#ffd070"]]);
   ctx.fillRect(0, 0, W, HORIZON + 30);
   // sun low right + halo
   const sx = 1015 - S.px * 40, sy = 238;
   for (let i = 5; i > 0; i--) circ(sx, sy, 34 + i * 26, "#ffcf87", 0.05 + (5 - i) * 0.03);
   circ(sx, sy, 36, "#fff3c4"); circ(sx, sy, 29, "#ffe9a8");
+  // sunset cloud bands, warm underlit
+  [[150, 66, 300, "#f7a8b8"], [880, 52, 360, "#f9b8a0"], [430, 104, 260, "#e88ca0"],
+   [1080, 128, 300, "#f7a8b8"], [90, 150, 240, "#d98cb0"], [640, 40, 280, "#a8c8e8"]].forEach(b => {
+    const bx = b[0] - S.px * 24;
+    ell(bx, b[1], b[2] / 2, 13, b[3], 0.34); ell(bx - b[2] * 0.22, b[1] + 8, b[2] / 3, 9, "#ffd9b0", 0.30);
+    ell(bx + b[2] * 0.2, b[1] - 7, b[2] / 3.4, 10, "#ffffff", 0.28);
+  });
   // distant mountain silhouettes
   ctx.fillStyle = "rgba(70,90,140,0.55)";
   ctx.beginPath(); ctx.moveTo(0, HORIZON);
@@ -132,7 +146,7 @@ function drawSky() {
   });
 }
 function drawSea() {
-  ctx.fillStyle = grad(0, HORIZON, 0, PANEL_Y + 40, [[0, "#f7b267"], [0.08, "#3d9db0"], [0.4, "#0e7c86"], [1, "#073f56"]]);
+  ctx.fillStyle = grad(0, HORIZON, 0, PANEL_Y + 40, [[0, "#f7b267"], [0.08, "#2f8aa0"], [0.45, "#0d6478"], [1, "#062f42"]]);
   ctx.fillRect(0, HORIZON, W, PANEL_Y - HORIZON + 40);
   // sun glitter path
   const gx = 1015 - S.px * 60;
@@ -148,6 +162,16 @@ function drawSea() {
     const p = proj(x * 1.5, 0, 1 - z * 0.92);
     const len = 6 + (1 - z) * 66;
     line(p.x - len / 2, seaY(1 - z * 0.92), p.x + len / 2, seaY(1 - z * 0.92), "#c9f4ec", 1 + (1 - z) * 2.6, 0.10 + (1 - z) * 0.30);
+  }
+  // perspective lanes converging on the vanishing point (chase depth)
+  const vx = W / 2 - S.px * 90;
+  for (let i = -5; i <= 5; i++) {
+    if (!i) continue;
+    line(vx + i * 26, HORIZON + 4, vx + i * 300, PANEL_Y + 30, "#c9f4ec", i % 2 ? 1.4 : 2.2, 0.10);
+  }
+  for (let i = 0; i < 9; i++) { // dashed centre lane rushing toward camera
+    const z = ((i / 9 + S.dist * 0.05) % 1), y = seaY(0.06 + z * 0.92), wdt = 6 + z * 120;
+    ell(vx, y, wdt, 2.5 + z * 6, "#ffe9a8", 0.10 + z * 0.34);
   }
   // foam lane under the flight path
   for (let i = 0; i < 12; i++) {
@@ -233,7 +257,6 @@ function drawCurrent(cur) {
     const y = p.y + Math.sin(f * 5.2 + S.t * 3) * s * 0.16;
     poly([[x, y - 9], [x + 16, y], [x, y + 9]], "rgba(184,255,233,0.9)");
   }
-  text("AIR CURRENT +BOOST", p.x, p.y - s * 0.42, Math.max(11, s * 0.11), C.mint, "center");
 }
 function drawStorm(st) {
   const p = proj(st.x, st.alt, st.z), s = 66 * p.s * 2.0;
@@ -249,7 +272,6 @@ function drawStorm(st) {
     poly([[p.x + 4, p.y + s * 0.3], [p.x - s * 0.16, p.y + s * 0.72], [p.x + 2, p.y + s * 0.72],
           [p.x - s * 0.12, p.y + s * 1.12], [p.x + s * 0.24, p.y + s * 0.6], [p.x + s * 0.08, p.y + s * 0.6]], "#ffe45e");
   }
-  text("THUNDERHEAD!", p.x, p.y - s * 0.78, Math.max(11, s * 0.105), "#ffd166", "center");
 }
 function drawRingAndRunway() {
   // harbour target ring ahead, on the water by the port island
@@ -269,18 +291,75 @@ function drawRingAndRunway() {
     circ(p.x + Math.cos(a) * rx * pulse, baseY + Math.sin(a) * ry * pulse, 4.5, i % 2 ? "#ff5a3c" : "#fff3c4");
   }
   poly([[p.x - rx * 0.16, baseY], [p.x + rx * 0.16, baseY], [p.x + rx * 0.05, baseY - 190 * p.s * 2], [p.x - rx * 0.05, baseY - 190 * p.s * 2]], "rgba(255,209,102,0.13)");
-  text("DROP RING", p.x, baseY - ry - 16, 15, C.gold, "center");
   // final runway strip on the far shore, PAPI lights
-  const rp = proj(0.30, 0, 0.97), rw = 27, rh = 80;
+  const rp = proj(0.38, 0, 0.97), rw = 31, rh = 80;
+  ell(rp.x, HORIZON + 26 + rh, rw * 2.6, 15, "#2e7d4f", 0.95); // grass shore under the strip
+  ell(rp.x, HORIZON + 30 + rh, rw * 2.9, 9, "#e8fff8", 0.35);
   poly([[rp.x - rw * 0.28, HORIZON + 26], [rp.x + rw * 0.28, HORIZON + 26], [rp.x + rw, HORIZON + 26 + rh], [rp.x - rw, HORIZON + 26 + rh]], "#2b3540");
+  for (let i = 0; i < 5; i++) { const f = i / 4, ey = HORIZON + 30 + f * rh, ew = rw * (0.34 + f * 0.72);
+    circ(rp.x - ew, ey, 2.6, "#ffe9a8"); circ(rp.x + ew, ey, 2.6, "#ffe9a8"); }
   for (let i = 0; i < 6; i++) {
     const f = i / 6, y = HORIZON + 34 + f * rh, wdt = 2 + f * 7;
     ctx.fillStyle = "#fff6e3"; ctx.fillRect(rp.x - wdt / 2, y, wdt, 4 + f * 9);
   }
   for (let i = 0; i < 4; i++) circ(rp.x - rw - 12 + i * 9, HORIZON + 118, 3.4, i < 2 ? "#ffffff" : "#ff3b30");
-  text("RWY 09 · PAPI", rp.x, HORIZON + 12, 12, C.cream, "center", "bold", 0.9);
 }
 
+function drawGate(g) {
+  if (g.hit) return;
+  const p = proj(g.x, g.alt + Math.sin(S.t * 1.8 + g.z * 9) * 6, g.z);
+  const rx = 30 + g.z * 105, ry = rx * 1.16;
+  if (g.z < 0.05 || rx < 16 || p.x < -rx || p.x > W + rx) return;
+  for (let i = 3; i > 0; i--) { // halo rings
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * (1 + i * 0.09), ry * (1 + i * 0.09), 0, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(56,232,255," + (0.10 + (3 - i) * 0.08) + ")"; ctx.lineWidth = 7; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = "#7cf7ff"; ctx.lineWidth = Math.max(4, rx * 0.075); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * 0.86, ry * 0.86, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = "#fff3c4"; ctx.lineWidth = Math.max(2, rx * 0.032); ctx.stroke();
+  for (let i = 0; i < 12; i++) { // chasing lights around the hoop
+    const a = i / 12 * Math.PI * 2 + S.t * 2.2;
+    circ(p.x + Math.cos(a) * rx, p.y + Math.sin(a) * ry, Math.max(2.4, rx * 0.045), i % 2 ? "#ff5a3c" : "#ffffff");
+  }
+  // chevrons funnelling the eye through the hoop
+  [-1, 1].forEach(side => {
+    const cx = p.x + side * rx * 1.28, cy = p.y, cs = rx * 0.20;
+    poly([[cx - side * cs, cy - cs], [cx + side * cs * 0.4, cy], [cx - side * cs, cy + cs],
+          [cx - side * cs * 0.45, cy]], "rgba(124,247,255,0.9)");
+  });
+}
+function drawWorldTags() { // labels last, above balloons/crates so nothing covers them
+  if (S.mode !== "whip") S.storms.forEach(st => { const p = proj(st.x, st.alt, st.z), s = 66 * p.s * 2.0;
+    tag("THUNDERHEAD!", p.x, p.y - s * 0.84, Math.max(11, s * 0.105), "#ffd166"); });
+  if (S.mode !== "title" && S.mode !== "log") {
+    const p = proj(S.ringX, 0, S.ringZ), ry = 185 * p.s * 2.0 * 0.30;
+    tag("DROP RING", p.x, seaY(S.ringZ) - ry - 36, 14, C.gold);
+    tag("RWY 09 · PAPI", proj(0.38, 0, 0.97).x, HORIZON + 6, 11.5, C.cream);
+  }
+  if (S.mode !== "whip") S.gates.forEach(g => { if (g.hit) return;
+    const p = proj(g.x, g.alt + Math.sin(S.t * 1.8 + g.z * 9) * 6, g.z);
+    const rx = 30 + g.z * 105;
+    if (rx >= 16) tag("GATE +150", p.x, p.y - rx * 1.16 - 18, Math.max(11, rx * 0.15), "#7cf7ff"); });
+}
+function drawForeground() {
+  // near headlands cropped by the frame corners: parallax depth for the chase cam
+  poly([[-30, PANEL_Y + 6], [-30, 540], [60, 492], [150, 522], [215, 566], [235, PANEL_Y + 6]], "#173d2c");
+  poly([[-30, 556], [60, 508], [150, 536], [205, 574], [215, PANEL_Y + 6], [-30, PANEL_Y + 6]], "#1f5240");
+  poly([[W + 30, PANEL_Y + 6], [W + 30, 556], [W - 70, 512], [W - 165, 544], [W - 205, PANEL_Y + 6]], "#173d2c");
+  poly([[W + 30, 574], [W - 70, 528], [W - 150, 556], [W - 185, PANEL_Y + 6], [W + 30, PANEL_Y + 6]], "#1f5240");
+  const savedSeed = seed; seed = 4242;
+  for (let i = 0; i < 22; i++) {
+    const left = i < 12, tx = left ? rr(-6, 205) : W - rr(-6, 185);
+    const ty = (left ? 512 : 530) + rr(0, 66), ts = rr(15, 30);
+    poly([[tx, ty - ts], [tx - ts * 0.4, ty], [tx + ts * 0.4, ty]], "#0f2c1f");
+  }
+  seed = savedSeed;
+  // foreground cloud wisps below the aircraft, warm-lit
+  [[150, 588, 190], [1130, 592, 210], [640, 600, 260]].forEach(c => {
+    ell(c[0], c[1], c[2] / 2, 15, "#ffffff", 0.20); ell(c[0] - 40, c[1] - 9, c[2] / 3, 12, "#fff1dc", 0.24);
+  });
+}
 function drawCrate(x, y, s, col, label, noBalloon) {
   // balloon + crate, s = crate half-width
   if (!noBalloon) ell(x, y - s * 2.15, s * 0.95, s * 1.12, col);
@@ -295,11 +374,13 @@ function drawCrate(x, y, s, col, label, noBalloon) {
   }
   ctx.fillStyle = "#a9713f"; ctx.fillRect(x - s, y - s * 0.6, s * 2, s * 1.25);
   ctx.fillStyle = "#8a5527"; ctx.fillRect(x - s, y - s * 0.6, s * 2, s * 0.24);
-  ctx.strokeStyle = "#6e421c"; ctx.lineWidth = Math.max(1, s * 0.09);
+  ctx.strokeStyle = "#fff4c2"; ctx.lineWidth = Math.max(1.4, s * 0.11);
   ctx.strokeRect(x - s, y - s * 0.6, s * 2, s * 1.25);
+  ctx.strokeStyle = "#6e421c"; ctx.lineWidth = Math.max(1, s * 0.06);
+  ctx.strokeRect(x - s * 0.88, y - s * 0.48, s * 1.76, s * 1.01);
   line(x - s, y - s * 0.6, x + s, y + s * 0.65, "#6e421c", Math.max(1, s * 0.07));
   line(x + s, y - s * 0.6, x - s, y + s * 0.65, "#6e421c", Math.max(1, s * 0.07));
-  if (label && s > 13) text(label, x, y + s * 0.05, s * 0.62, "#fff6e3", "center");
+  if (label && s > 13) { circ(x, y + s * 0.05, s * 0.42, "#142230"); text(label, x, y + s * 0.06, s * 0.58, "#ffd866", "center"); }
 }
 function drawBalloons() {
   const sorted = [...S.balloons].filter(b => !b.got).sort((a, b) => a.z - b.z);
@@ -331,18 +412,20 @@ function drawChain() {
     const cx = p.x - 46 - i * 54 + sway, cy = p.y + 74 + i * 16 + Math.sin(S.t * 3 - i) * 5;
     ctx.beginPath(); ctx.moveTo(ax, ay);
     ctx.quadraticCurveTo((ax + cx) / 2, Math.max(ay, cy) + 16, cx, cy - 34);
-    ctx.strokeStyle = "rgba(18,36,46,0.85)"; ctx.lineWidth = 3; ctx.stroke();
-    circ(ax, ay, 4, C.gold);
+    ctx.strokeStyle = "rgba(12,24,36,0.88)"; ctx.lineWidth = 6; ctx.stroke();
+    ctx.strokeStyle = "#ffe699"; ctx.lineWidth = 2.6; ctx.stroke();
+    circ(ax, ay, 6, "#f2b84b"); circ(ax, ay, 2.6, "#182532");
     drawCrate(cx, cy, 20 - i * 1.1, c.col, String(i + 1));
     ax = cx; ay = cy + 16;
   });
-  if (S.chain.length) text("TOW CHAIN ×" + S.chain.length + "  ·  NEXT DROP ×" + S.combo, p.x - 230, p.y + 150, 15, C.gold, "center");
+  if (S.chain.length) tag("TOW CHAIN ×" + S.chain.length + "  ·  NEXT DROP ×" + S.combo, p.x - 238, p.y + 168, 14, C.gold);
 }
 function drawFlying() {
   S.flying.forEach(f => {
     ctx.beginPath(); ctx.moveTo(f.x0, f.y0);
     ctx.quadraticCurveTo((f.x0 + f.x1) / 2, Math.min(f.y0, f.y1) - 90, f.x, f.y);
-    ctx.strokeStyle = "rgba(255,209,102,0.5)"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,185,65,0.35)"; ctx.lineWidth = 9; ctx.stroke();
+    ctx.strokeStyle = "#fff5c0"; ctx.lineWidth = 3.2; ctx.stroke();
     drawCrate(f.x, f.y, 24 * (1 - f.k * 0.45), f.col, "!", true);
   });
   S.splashes.forEach(sp => {
@@ -365,8 +448,8 @@ function drawPlane() {
   [-218, 218].forEach(wx => {
     ctx.beginPath(); ctx.moveTo(wx, -34);
     ctx.quadraticCurveTo(wx * 1.06, 60, wx * 0.92 - S.bank * 60, 150);
-    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 7; ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.40)"; ctx.lineWidth = 11; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.80)"; ctx.lineWidth = 3.5; ctx.stroke();
   });
   // tailplane + twin fins (behind fuselage)
   poly([[-118, 44], [118, 44], [96, 66], [-96, 66]], RD);
@@ -388,7 +471,12 @@ function drawPlane() {
   poly([[-232, -52], [-52, -30], [52, -30], [232, -52], [224, -24], [52, -8], [-52, -8], [-224, -24]], R);
   poly([[-232, -52], [-176, -44], [-172, -19], [-224, -24]], C.cream);
   poly([[232, -52], [176, -44], [172, -19], [224, -24]], C.cream);
+  poly([[-232, -52], [-206, -48], [-203, -22], [-224, -24]], "#22d3cc");
+  poly([[232, -52], [206, -48], [203, -22], [224, -24]], "#22d3cc");
   [-196, 196].forEach(rx => { circ(rx, -34, 13, "#2e6ea6"); circ(rx, -34, 8.5, C.cream); circ(rx, -34, 4.5, R); });
+  // sunset rim light along the wing leading edge
+  line(-230, -51, -54, -29, "#ffd166", 4); line(54, -29, 230, -51, "#ffd166", 4);
+  line(-52, -30, 52, -30, "#ffe9a8", 3);
   // aileron lines + nav lights
   line(-224, -30, -60, -14, RD, 2.5); line(224, -30, 60, -14, RD, 2.5);
   circ(-230, -40, 6, "#ff3b30"); circ(-230, -40, 11, "#ff3b30", 0.25);
@@ -398,8 +486,8 @@ function drawPlane() {
   poly([[-46, 58], [-52, -6], [-34, -58], [-20, -78], [-16, 60], [-22, 74]], "#f0442e");
   poly([[46, 58], [52, -6], [34, -58], [20, -78], [16, 60], [22, 74]], RD);
   // cream cheatline + registration
-  poly([[-50, 18], [50, 18], [47, 34], [-47, 34]], C.cream);
-  text("SKYHOOK", 0, 26, 15, RD, "center");
+  rrect(-47, 15, 94, 23, 5, "#162636");
+  text("SKYHOOK", 0, 27, 15, "#ffe9a8", "center");
   text("EX-07", 0, 56, 14, C.cream, "center");
   // canopy with pilot silhouette + glint
   ell(0, -52, 27, 34, "#17384a");
@@ -429,7 +517,7 @@ function drawPlane() {
     ctx.quadraticCurveTo((p.x + rp.x) / 2, p.y - 60, rp.x, by);
     ctx.strokeStyle = "rgba(255,209,102,0.65)"; ctx.lineWidth = 3; ctx.stroke();
     circ(rp.x, by, 7, C.gold);
-    text("SPACE = WHIP DROP", (p.x + rp.x) / 2 - 120, p.y - 78, 14, C.gold, "center");
+    tag("SPACE = WHIP DROP", (p.x + rp.x) / 2 - 150, p.y - 96, 13.5, C.gold);
   }
 }
 
@@ -551,8 +639,8 @@ function drawTitle() {
   const lines = [
     "•  Fly through balloon crates to hook them on.",
     "•  Every crate raises the multiplier — greed pays.",
-    "•  Whip-drop the whole chain into the harbour ring.",
-    "•  Skim the sea to charge. Thunderheads snap chains.",
+    "•  Thread the gold gates for +150 and a charge.",
+    "•  Whip-drop the chain into the ring. Dodge thunderheads.",
     "•  90 seconds, then grease her onto Runway 09.",
   ];
   lines.forEach((l, i) => text(l, 94, 338 + i * 28, 16.5, C.cream, "left", "normal"));
@@ -569,6 +657,12 @@ function drawWhipBurst() {
   text("WHIP DROP!", -3, -3, 72, "#ffffff", "center");
   ctx.restore();
   text((S.lastDropN || 5) + " crates × combo ×" + S.combo + "  →  +" + ((S.lastDropN || 5) * 120 * S.combo) + "  ·  dead centre!", W / 2, 252, 24, "#ffffff", "center");
+  const rp = proj(S.ringX, 0, S.ringZ), by = seaY(S.ringZ);
+  [[195, 54, 0.85, 4], [252, 70, 0.45, 2.5]].forEach(r => {
+    ctx.beginPath(); ctx.ellipse(rp.x, by, r[0], r[1], 0, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,242,168," + r[2] + ")"; ctx.lineWidth = r[3]; ctx.stroke(); });
+  text("+600", rp.x - 92, by - 74, 21, "#ffe875", "center");
+  text("+600", rp.x + 98, by - 96, 21, "#ffe875", "center");
 }
 function drawLog() {
   const x = 742, y = 118, w = 470, h = 420;
@@ -602,10 +696,18 @@ function draw() {
   [...S.clouds].sort((a, b) => a.z - b.z).forEach(drawCloud);
   S.storms.forEach(drawStorm);
   drawRingAndRunway();
+  [...S.gates].sort((a, b) => a.z - b.z).forEach(drawGate);
   drawBalloons();
+  drawWorldTags();
+  drawForeground();
   drawPlaneShadow(); drawChain(); drawFlying(); drawPlane();
   ctx.restore();
   if (S.flash > 0) { ctx.fillStyle = "rgba(255,240,200," + S.flash * 0.35 + ")"; ctx.fillRect(0, 0, W, H); }
+  if (S.spd > 165 && S.mode !== "log") for (let i = 0; i < 14; i++) {
+    const side = i % 2 ? 1 : -1, yy = 90 + ((i * 137 + S.dist * 260) % 470);
+    const xx = side < 0 ? 8 + (i * 53) % 90 : W - 8 - (i * 61) % 90;
+    line(xx, yy, xx + side * -(34 + S.spd * 0.22), yy + 7, "rgba(255,255,255,0.5)", 2.6);
+  }
   drawHUD(); drawPanel();
   if (S.mode === "title") drawTitle();
   if (S.mode === "whip") drawWhipBurst();
@@ -635,7 +737,7 @@ let mouseX = null, mouseY = null, mouseT = -9;
 function say(msg) { S.msg = msg; S.msgT = 2.2; }
 function startGame() {
   Object.assign(S, { mode: "play", score: 0, combo: 1, bestCombo: 1, delivered: 0, hooked: 0,
-    timeLeft: 90, chain: [], flying: [], splashes: [], spd: 132, alt: 210, hdg: 74, px: 0, py: 0, whipCharge: 0.5 });
+    timeLeft: 90, chain: [], flying: [], splashes: [], gatesHit: 0, spd: 132, alt: 210, hdg: 74, px: 0, py: 0, whipCharge: 0.5 });
   resetWorld(); say("HOOK THE BALLOON CRATES!");
 }
 function whipDrop() {
@@ -700,6 +802,15 @@ function update(dt) {
       } else { S.score += 60; say("CHAIN FULL — +60 BONUS"); }
     }
   });
+  // gold gates: thread the hoop for points and whip charge
+  S.gates.forEach(g => { g.z += flow * 1.02;
+    if (g.z > 0.98) { g.z = rr(0.14, 0.3); g.x = rr(-0.6, 0.6); g.alt = rr(90, 340); g.hit = false; }
+    if (!g.hit && g.z > 0.78 && Math.pow((g.x - S.px) / 0.30, 2) + Math.pow((g.alt - S.alt) / 95, 2) <= 1) {
+      g.hit = true; S.gatesHit++; S.score += 150;
+      S.whipCharge = clamp(S.whipCharge + 0.34, 0, 1);
+      say("GATE THREADED +150 · CHARGE UP"); beep(880, 0.2, "triangle", 0.07);
+      for (let i = 0; i < 12; i++) S.sparks.push({ x: W / 2 + S.px * 300 + rr(-70, 70), y: 360 + rr(-60, 60), r: rr(2, 4.5), col: C.gold, a: 1, vx: rr(-70, 70), vy: rr(-50, 40) });
+    } });
   // currents boost, storms snap
   S.currents.forEach(c => { c.z += flow; if (c.z > 0.98) { c.z = 0.15; c.x = rr(-0.6, 0.6); }
     if (c.z > 0.78 && Math.abs(c.x - S.px) < 0.34 && Math.abs(c.alt - S.alt) < 110) {
@@ -717,6 +828,7 @@ function update(dt) {
     return true;
   });
   S.splashes = S.splashes.filter(sp => { sp.r += dt * 90; sp.a -= dt * 0.8; return sp.a > 0; });
+  if (S.sparks.length > 180) S.sparks.splice(0, S.sparks.length - 180);
   S.sparks = S.sparks.filter(sp => { sp.x += (sp.vx || 0) * dt; sp.y += (sp.vy || 0) * dt; sp.a -= dt * 1.4; return sp.a > 0; });
 }
 
@@ -746,10 +858,12 @@ function stageShot(name) {
   S.t = 3.2; S.dist = 40;
   const chain5 = CRATE_COLS.slice(0, 5).map(col => ({ col }));
   if (name === "title") {
-    Object.assign(S, { mode: "title", px: 0.52, py: 0.12, bank: -0.24, spd: 128, alt: 260, hdg: 68,
+    S.gates = [{ x: 0.85, alt: 380, z: 0.55, hit: false }, { x: -0.4, alt: 180, z: 0.9, hit: true }];
+    Object.assign(S, { mode: "title", px: 0.52, py: 0.12, bank: -0.3, spd: 128, alt: 260, hdg: 68,
       chain: chain5.slice(0, 3), score: 0, combo: 4, delivered: 0, timeLeft: 90, whipCharge: 0.55, ringX: 0.3, ringZ: 0.6 });
   } else if (name === "whip") {
-    Object.assign(S, { mode: "whip", px: -0.08, py: -0.72, bank: 0.55, spd: 215, alt: 45, hdg: 112,
+    S.gates = [{ x: -0.55, alt: 260, z: 0.50, hit: false }, { x: -0.55, alt: 260, z: 0.88, hit: true }];
+    Object.assign(S, { mode: "whip", px: -0.08, py: -0.72, bank: 0.66, spd: 215, alt: 45, hdg: 112,
       chain: [], score: 5440, combo: 6, delivered: 11, hooked: 16, timeLeft: 41, whipCharge: 0.08, ringX: 0.1, ringZ: 0.42, flash: 0.4 });
     const rp = proj(S.ringX, 0, S.ringZ), by = seaY(S.ringZ), p = planePose();
     S.flying = CRATE_COLS.slice(0, 5).map((col, i) => {
@@ -759,10 +873,12 @@ function stageShot(name) {
     });
     S.splashes = [{ x: rp.x - 66, y: by + 8, r: 34, a: 0.9 }, { x: rp.x + 52, y: by + 14, r: 22, a: 0.8 }];
   } else if (name === "log") {
-    Object.assign(S, { mode: "log", px: -0.42, py: -0.55, bank: 0.1, spd: 68, alt: 12, hdg: 90,
+    S.gates = [{ x: -0.62, alt: 240, z: 0.8, hit: true }];
+    Object.assign(S, { mode: "log", px: -0.42, py: -0.55, bank: 0.16, spd: 68, alt: 12, hdg: 90,
       chain: [], score: 5120, combo: 1, bestCombo: 6, delivered: 17, hooked: 19, timeLeft: 0, whipCharge: 0.3, ringX: -0.3, ringZ: 0.55 });
   } else { // play — the cover
-    Object.assign(S, { mode: "play", px: -0.18, py: -0.08, bank: -0.3, spd: 142, alt: 210, hdg: 74,
+    S.gates = [{ x: 0.10, alt: 238, z: 0.50, hit: false }, { x: -0.52, alt: 150, z: 0.88, hit: true }];
+    Object.assign(S, { mode: "play", px: -0.18, py: -0.08, bank: -0.46, spd: 142, alt: 210, hdg: 74,
       chain: chain5, score: 1840, combo: 6, delivered: 6, hooked: 11, timeLeft: 63, whipCharge: 0.72, ringX: 0.26, ringZ: 0.56 });
     S.msg = "CHAIN ×5 — LINE UP THE RING!"; S.msgT = 2;
   }
