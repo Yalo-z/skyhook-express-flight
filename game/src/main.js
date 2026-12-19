@@ -568,7 +568,7 @@ function drawWhipBurst() {
   text("WHIP DROP!", 0, 0, 72, C.gold, "center");
   text("WHIP DROP!", -3, -3, 72, "#ffffff", "center");
   ctx.restore();
-  text("5 crates × combo ×" + S.combo + "  →  +" + (5 * 120 * S.combo) + "  ·  dead centre!", W / 2, 252, 24, "#ffffff", "center");
+  text((S.lastDropN || 5) + " crates × combo ×" + S.combo + "  →  +" + ((S.lastDropN || 5) * 120 * S.combo) + "  ·  dead centre!", W / 2, 252, 24, "#ffffff", "center");
 }
 function drawLog() {
   const x = 742, y = 118, w = 470, h = 420;
@@ -646,7 +646,7 @@ function whipDrop() {
     x0: p.x - 44 - i * 62, y0: p.y + 108 + i * 30, x1: rp.x + (i - n / 2) * 26, y1: by + (i % 2) * 10 }));
   const aim = 1 - clamp(Math.abs(S.px - S.ringX) * 0.8 + Math.abs(S.alt - S.ringAlt) / 600 + Math.abs(S.ringZ - 0.72) * 0.9, 0, 1);
   const pts = Math.round(n * 120 * S.combo * (0.45 + aim * 0.85) * (0.7 + S.whipCharge * 0.6));
-  S.score += pts; S.delivered += n; S.bestCombo = Math.max(S.bestCombo, S.combo);
+  S.score += pts; S.delivered += n; S.lastDropN = n; S.bestCombo = Math.max(S.bestCombo, S.combo);
   say("WHIP DROP +" + pts + (aim > 0.8 ? " · DEAD CENTRE!" : ""));
   S.chain = []; S.combo = 1; S.whipCharge = 0; S.shake = 0.5; S.flash = 0.7;
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.22, "triangle", 0.07), i * 85));
