@@ -17,7 +17,8 @@ snap the chain first.
 - **Bank / climb**: arrow keys or A/D + W/S. The mouse steers too.
 - **SHIFT** boost, **SPACE** (or click) whip-drops the whole chain
   along the gold preview arc into the drop ring.
-- Skim below 60 ft or ride a glowing **air current** to charge the
+- Thread a **gold gate** for +150 and a whip charge. Skim below
+  60 ft or ride a glowing **air current** to charge the
   whip; a charged, well-aimed drop scores far more.
 - **Thunderheads** snap two crates off the chain. Chain holds six.
 - When the contract clock runs out you grease her onto **Runway 09**
@@ -33,7 +34,9 @@ The whole scene is one canvas painter: gradient sky and sun-glitter
 sea, projected islands with terraces, pine dots, lit harbour towns and
 a sweeping lighthouse, then the aircraft itself — high wing with
 roundels and nav lights, twin fins, floats, spinning prop disc,
-wingtip vortices — towing its balloon-crate chain on a swaying rope.
+wingtip vortices, sunset rim light — towing its balloon-crate chain
+on a swaying rope, through gold gates over a perspective-laned sea
+with foreground headlands cropping the frame corners.
 Instruments are flown, not decorative: heading tape, speed and
 altitude tapes, attitude ball, compass card, RPM, hook load and
 contract timer all read the same flight state the physics integrates,

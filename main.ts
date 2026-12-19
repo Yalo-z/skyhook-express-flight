@@ -3,8 +3,8 @@
 // modules, no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
 // judge reads, with the vendored make.fun library. Skyhook Express, a chase-view
-// seaplane cargo game: hook balloon crates onto a tow chain, ride air currents, dodge
-// thunderheads, whip-drop into harbour rings, then land on Runway 09. Lit instruments,
+// seaplane cargo game: hook balloon crates onto a tow chain, thread gold gates, ride air
+// currents, dodge thunderheads, whip-drop into harbour rings, then land on Runway 09. Lit instruments,
 // altitude/speed/heading HUD, synthesized sound, no library and no assets.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
