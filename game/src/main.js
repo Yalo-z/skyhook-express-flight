@@ -117,7 +117,7 @@ function grad(x0, y0, x1, y1, stops) {
 
 // ---------- scenery ----------
 function drawSky() {
-  ctx.fillStyle = grad(0, 0, 0, HORIZON + 30, [[0, "#1b365d"], [0.42, "#4a5a94"], [0.72, "#c96f7a"], [0.92, "#ffb877"], [1, "#ffd070"]]);
+  ctx.fillStyle = grad(0, 0, 0, HORIZON + 30, [[0, "#123a8f"], [0.38, "#3d5bd6"], [0.66, "#b83a8c"], [0.88, "#ff7a3c"], [1, "#ffc93c"]]);
   ctx.fillRect(0, 0, W, HORIZON + 30);
   // sun low right + halo
   const sx = 1015 - S.px * 40, sy = 238;
@@ -146,7 +146,7 @@ function drawSky() {
   });
 }
 function drawSea() {
-  ctx.fillStyle = grad(0, HORIZON, 0, PANEL_Y + 40, [[0, "#e8b88a"], [0.07, "#3d8a96"], [0.38, "#0e5a74"], [1, "#0b3954"]]);
+  ctx.fillStyle = grad(0, HORIZON, 0, PANEL_Y + 40, [[0, "#ffb877"], [0.07, "#12a5b8"], [0.38, "#07739b"], [1, "#063a6e"]]);
   ctx.fillRect(0, HORIZON, W, PANEL_Y - HORIZON + 40);
   // sun glitter path
   const gx = 1015 - S.px * 60;
@@ -288,8 +288,12 @@ function drawRingAndRunway() {
   // buoy lights + beacon column
   for (let i = 0; i < 10; i++) {
     const a = i / 10 * Math.PI * 2 + S.t * 0.6;
+    circ(p.x + Math.cos(a) * rx * pulse, baseY + Math.sin(a) * ry * pulse, 7, i % 2 ? "#ff5a3c" : "#fff3c4", 0.3);
     circ(p.x + Math.cos(a) * rx * pulse, baseY + Math.sin(a) * ry * pulse, 4.5, i % 2 ? "#ff5a3c" : "#fff3c4");
   }
+  for (let i = 0; i < 7; i++) { const wa = i / 7 * Math.PI * 2 + S.t * 0.9;
+    ctx.beginPath(); ctx.ellipse(p.x + Math.cos(wa) * rx * 1.28, baseY + Math.sin(wa) * ry * 1.5, rx * 0.20, ry * 0.30, 0, Math.PI * 0.1, Math.PI * 0.9);
+    ctx.strokeStyle = "rgba(232,255,248,0.75)"; ctx.lineWidth = 3.4; ctx.stroke(); }
   poly([[p.x - rx * 0.16, baseY], [p.x + rx * 0.16, baseY], [p.x + rx * 0.05, baseY - 190 * p.s * 2], [p.x - rx * 0.05, baseY - 190 * p.s * 2]], "rgba(255,209,102,0.13)");
   // final runway strip on the far shore, PAPI lights
   const rp = proj(0.42, 0, 0.97), rw = 42, rh = 34, ry0 = HORIZON + 58;
@@ -351,9 +355,9 @@ function drawForeground() {
 }
 function drawCrate(x, y, s, col, label, noBalloon) {
   // balloon + crate, s = crate half-width
-  if (!noBalloon) ell(x, y - s * 2.15, s * 0.95, s * 1.12, col);
+  if (!noBalloon) ell(x, y - s * 2.3, s * 1.22, s * 1.42, col);
   if (!noBalloon) {
-    ell(x - s * 0.32, y - s * 2.55, s * 0.34, s * 0.5, "rgba(255,255,255,0.55)");
+    ell(x - s * 0.42, y - s * 2.85, s * 0.42, s * 0.62, "rgba(255,255,255,0.6)");
     poly([[x - s * 0.16, y - s * 1.12], [x + s * 0.16, y - s * 1.12], [x, y - s * 0.82]], col);
     line(x - s * 0.7, y - s * 1.5, x - s * 0.8, y - s * 0.55, "rgba(18,36,46,0.7)", Math.max(1, s * 0.06));
     line(x + s * 0.7, y - s * 1.5, x + s * 0.8, y - s * 0.55, "rgba(18,36,46,0.7)", Math.max(1, s * 0.06));
@@ -375,7 +379,7 @@ function drawBalloons() {
   const sorted = [...S.balloons].filter(b => !b.got).sort((a, b) => a.z - b.z);
   sorted.forEach(b => {
     const p = proj(b.x, b.alt + Math.sin(S.t * 1.6 + b.bob) * 9, b.z);
-    const s = 21 * p.s * 2.0;
+    const s = 24 * p.s * 2.0;
     if (s < 5) return;
     // hook target halo
     ctx.beginPath(); ctx.ellipse(p.x, p.y - s * 1.2, s * 1.5, s * 1.9, 0, 0, Math.PI * 2);
@@ -385,7 +389,7 @@ function drawBalloons() {
 }
 // plane geometry, shared by chain anchor + shadow
 function planePose() {
-  const x = W / 2 + S.px * 300, y = 404 - S.py * 88 + Math.sin(S.t * 2.1) * 4;
+  const x = W / 2 + S.px * 300, y = 420 - S.py * 88 + Math.sin(S.t * 2.1) * 4;
   return { x, y, bank: S.bank, scale: 1 };
 }
 function drawPlaneShadow() {
@@ -402,8 +406,9 @@ function drawChain() {
     const cx = p.x - 46 - i * 54 + sway, cy = p.y + 74 + i * 16 + Math.sin(S.t * 3 - i) * 5;
     ctx.beginPath(); ctx.moveTo(ax, ay);
     ctx.quadraticCurveTo((ax + cx) / 2, Math.max(ay, cy) + 16, cx, cy - 34);
+    ctx.strokeStyle = "rgba(255,180,60,0.45)"; ctx.lineWidth = 11; ctx.stroke();
     ctx.strokeStyle = "rgba(12,24,36,0.88)"; ctx.lineWidth = 6; ctx.stroke();
-    ctx.strokeStyle = "#ffe699"; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.strokeStyle = "#ffe699"; ctx.lineWidth = 3.2; ctx.stroke();
     circ(ax, ay, 6, "#f2b84b"); circ(ax, ay, 2.6, "#182532");
     drawCrate(cx, cy, 20 - i * 1.1, c.col, String(i + 1));
     ax = cx; ay = cy + 16;
@@ -438,8 +443,8 @@ function drawPlane() {
   [-218, 218].forEach(wx => {
     ctx.beginPath(); ctx.moveTo(wx, -34);
     ctx.quadraticCurveTo(wx * 1.06, 60, wx * 0.92 - S.bank * 60, 150);
-    ctx.strokeStyle = "rgba(255,255,255,0.40)"; ctx.lineWidth = 11; ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.80)"; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 6; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2.2; ctx.stroke();
   });
   // tailplane + twin fins (behind fuselage): nearest to camera, so widest
   poly([[-152, 40], [152, 40], [122, 68], [-122, 68]], RD);
@@ -497,10 +502,11 @@ function drawPlane() {
   // engine cowling + spinning prop disc ahead of nose
   ell(0, -88, 24, 13, RD);
   const pa = S.t * 40;
-  ell(0, -96, 74, 17, "rgba(230,240,245,0.20)");
-  ctx.beginPath(); ctx.ellipse(0, -96, 74, 17, 0, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(230,240,245,0.55)"; ctx.lineWidth = 3; ctx.stroke();
-  line(Math.cos(pa) * -70, -96 + Math.sin(pa) * -15, Math.cos(pa) * 70, -96 + Math.sin(pa) * 15, "rgba(40,30,20,0.65)", 6);
+  ell(3, -92, 76, 30, "rgba(10,20,40,0.35)");
+  ell(0, -96, 74, 29, "rgba(230,240,245,0.22)");
+  ctx.beginPath(); ctx.ellipse(0, -96, 74, 29, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255,246,227,0.85)"; ctx.lineWidth = 4.5; ctx.stroke();
+  line(Math.cos(pa) * -70, -96 + Math.sin(pa) * -26, Math.cos(pa) * 70, -96 + Math.sin(pa) * 26, "rgba(40,30,20,0.7)", 7);
   circ(0, -96, 8, C.gold);
   // exhaust puffs + speed streaks
   for (let i = 0; i < 4; i++) circ(-30 + Math.sin(S.t * 9 + i) * 5, 66 + i * 17, 5 + i * 3.4, "#ffffff", 0.20 - i * 0.04);
@@ -521,7 +527,7 @@ function drawPlane() {
 
 // ---------- HUD + lit instrument panel ----------
 function tape(x, y, w, h, val, unit, label, step, fmt) {
-  rrect(x, y, w, h, 8, "rgba(10,28,38,0.34)", "rgba(184,255,233,0.30)", 1.2);
+  rrect(x, y, w, h, 8, "rgba(8,24,36,0.58)", "rgba(184,255,233,0.30)", 1.2);
   const cy = y + h / 2;
   for (let d = -4; d <= 4; d++) {
     const v = Math.round((val + d * step) / step) * step;
@@ -539,7 +545,7 @@ function tape(x, y, w, h, val, unit, label, step, fmt) {
 function drawHUD() {
   // heading tape top centre
   const hx = W / 2 - 230, hy = 14, hw = 460;
-  rrect(hx, hy, hw, 40, 9, "rgba(10,28,38,0.34)", "rgba(184,255,233,0.30)", 1.2);
+  rrect(hx, hy, hw, 40, 9, "rgba(8,24,36,0.58)", "rgba(184,255,233,0.30)", 1.2);
   for (let d = -60; d <= 60; d += 10) {
     const v = ((Math.round(S.hdg / 10) * 10 + d) % 360 + 360) % 360;
     const xx = W / 2 + (d - (S.hdg - Math.round(S.hdg / 10) * 10)) * 3.4;
@@ -565,6 +571,7 @@ function drawHUD() {
   }
 }
 function gauge(cx, cy, r, frac, label, val, col) {
+  circ(cx, cy, r + 9, "rgba(255,184,77,0.20)"); circ(cx, cy, r + 4, "rgba(255,209,102,0.16)");
   circ(cx, cy, r, "#0a1a24"); circ(cx, cy, r, "rgba(0,0,0,0)");
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.strokeStyle = C.panelEdge; ctx.lineWidth = 3; ctx.stroke();
