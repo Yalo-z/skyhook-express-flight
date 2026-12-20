@@ -4,7 +4,7 @@
 // harbour ring. Keyboard + mouse, zero assets, zero network.
 "use strict";
 
-const W = 1280, H = 720, HORIZON = 302, PANEL_Y = 606;
+const W = 1280, H = 720, HORIZON = 302, PANEL_Y = 720; // sea runs to the bottom edge; instruments float
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 canvas.width = W; canvas.height = H;
@@ -146,7 +146,7 @@ function drawSky() {
   });
 }
 function drawSea() {
-  ctx.fillStyle = grad(0, HORIZON, 0, PANEL_Y + 40, [[0, "#f7b267"], [0.08, "#2f8aa0"], [0.45, "#0d6478"], [1, "#062f42"]]);
+  ctx.fillStyle = grad(0, HORIZON, 0, PANEL_Y + 40, [[0, "#e8b88a"], [0.07, "#3d8a96"], [0.38, "#0e5a74"], [1, "#0b3954"]]);
   ctx.fillRect(0, HORIZON, W, PANEL_Y - HORIZON + 40);
   // sun glitter path
   const gx = 1015 - S.px * 60;
@@ -182,7 +182,7 @@ function drawSea() {
 function drawIsland(isl) {
   const p = proj(isl.x, 0, isl.z);
   const baseY = seaY(isl.z);
-  const wdt = 330 * isl.s * p.s * 1.9, hgt = 96 * isl.s * p.s * 1.9;
+  const wdt = 330 * isl.s * p.s * 1.22, hgt = 96 * isl.s * p.s * 1.22;
   if (wdt < 14 || p.x < -wdt || p.x > W + wdt) return;
   ell(p.x, baseY + hgt * 0.10, wdt * 0.58, hgt * 0.16, "#e8fff8", 0.35); // foam ring
   const greens = [["#2e7d4f", "#57a773", "#8fce6e"], ["#276749", "#40916c", "#74c69d"], ["#3a7d44", "#6a994e", "#a7c957"]][isl.hue];
@@ -292,23 +292,24 @@ function drawRingAndRunway() {
   }
   poly([[p.x - rx * 0.16, baseY], [p.x + rx * 0.16, baseY], [p.x + rx * 0.05, baseY - 190 * p.s * 2], [p.x - rx * 0.05, baseY - 190 * p.s * 2]], "rgba(255,209,102,0.13)");
   // final runway strip on the far shore, PAPI lights
-  const rp = proj(0.38, 0, 0.97), rw = 31, rh = 80;
-  ell(rp.x, HORIZON + 26 + rh, rw * 2.6, 15, "#2e7d4f", 0.95); // grass shore under the strip
-  ell(rp.x, HORIZON + 30 + rh, rw * 2.9, 9, "#e8fff8", 0.35);
-  poly([[rp.x - rw * 0.28, HORIZON + 26], [rp.x + rw * 0.28, HORIZON + 26], [rp.x + rw, HORIZON + 26 + rh], [rp.x - rw, HORIZON + 26 + rh]], "#2b3540");
-  for (let i = 0; i < 5; i++) { const f = i / 4, ey = HORIZON + 30 + f * rh, ew = rw * (0.34 + f * 0.72);
+  const rp = proj(0.42, 0, 0.97), rw = 42, rh = 34, ry0 = HORIZON + 58;
+  ell(rp.x, ry0 + rh, rw * 1.9, 13, "#2e7d4f", 0.95); // grass shore under the strip
+  ell(rp.x, ry0 + rh + 4, rw * 2.1, 8, "#e8fff8", 0.35);
+  poly([[rp.x - rw * 0.30, ry0], [rp.x + rw * 0.30, ry0], [rp.x + rw, ry0 + rh], [rp.x - rw, ry0 + rh]], "#2b3540");
+  for (let i = 0; i < 5; i++) { const f = i / 4, ey = ry0 + 4 + f * rh, ew = rw * (0.36 + f * 0.70);
     circ(rp.x - ew, ey, 2.6, "#ffe9a8"); circ(rp.x + ew, ey, 2.6, "#ffe9a8"); }
   for (let i = 0; i < 6; i++) {
-    const f = i / 6, y = HORIZON + 34 + f * rh, wdt = 2 + f * 7;
-    ctx.fillStyle = "#fff6e3"; ctx.fillRect(rp.x - wdt / 2, y, wdt, 4 + f * 9);
+    const f = i / 6, y = ry0 + 6 + f * rh, wdt = 2 + f * 9;
+    ctx.fillStyle = "#fff6e3"; ctx.fillRect(rp.x - wdt / 2, y, wdt, 3 + f * 6);
   }
-  for (let i = 0; i < 4; i++) circ(rp.x - rw - 12 + i * 9, HORIZON + 118, 3.4, i < 2 ? "#ffffff" : "#ff3b30");
+  for (let i = 0; i < 4; i++) { circ(rp.x - rw - 16 + i * 10, ry0 + rh - 6, 3.6, i < 2 ? "#ffffff" : "#ff3b30");
+    circ(rp.x - rw - 16 + i * 10, ry0 + rh - 6, 7, i < 2 ? "#ffffff" : "#ff3b30", 0.22); }
 }
 
 function drawGate(g) {
   if (g.hit) return;
   const p = proj(g.x, g.alt + Math.sin(S.t * 1.8 + g.z * 9) * 6, g.z);
-  const rx = 30 + g.z * 105, ry = rx * 1.16;
+  const rx = 22 + g.z * 72, ry = rx * 1.16;
   if (g.z < 0.05 || rx < 16 || p.x < -rx || p.x > W + rx) return;
   for (let i = 3; i > 0; i--) { // halo rings
     ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * (1 + i * 0.09), ry * (1 + i * 0.09), 0, 0, Math.PI * 2);
@@ -329,34 +330,22 @@ function drawGate(g) {
           [cx - side * cs * 0.45, cy]], "rgba(124,247,255,0.9)");
   });
 }
-function drawWorldTags() { // labels last, above balloons/crates so nothing covers them
-  if (S.mode !== "whip") S.storms.forEach(st => { const p = proj(st.x, st.alt, st.z), s = 66 * p.s * 2.0;
-    tag("THUNDERHEAD!", p.x, p.y - s * 0.84, Math.max(11, s * 0.105), "#ffd166"); });
-  if (S.mode !== "title" && S.mode !== "log") {
-    const p = proj(S.ringX, 0, S.ringZ), ry = 185 * p.s * 2.0 * 0.30;
-    tag("DROP RING", p.x, seaY(S.ringZ) - ry - 36, 14, C.gold);
-    tag("RWY 09 · PAPI", proj(0.38, 0, 0.97).x, HORIZON + 6, 11.5, C.cream);
-  }
-  if (S.mode !== "whip") S.gates.forEach(g => { if (g.hit) return;
-    const p = proj(g.x, g.alt + Math.sin(S.t * 1.8 + g.z * 9) * 6, g.z);
-    const rx = 30 + g.z * 105;
-    if (rx >= 16) tag("GATE +150", p.x, p.y - rx * 1.16 - 18, Math.max(11, rx * 0.15), "#7cf7ff"); });
-}
+function drawWorldTags() { /* no in-world label pills: rings, PAPI lights and lightning speak for themselves */ }
 function drawForeground() {
   // near headlands cropped by the frame corners: parallax depth for the chase cam
-  poly([[-30, PANEL_Y + 6], [-30, 540], [60, 492], [150, 522], [215, 566], [235, PANEL_Y + 6]], "#173d2c");
-  poly([[-30, 556], [60, 508], [150, 536], [205, 574], [215, PANEL_Y + 6], [-30, PANEL_Y + 6]], "#1f5240");
-  poly([[W + 30, PANEL_Y + 6], [W + 30, 556], [W - 70, 512], [W - 165, 544], [W - 205, PANEL_Y + 6]], "#173d2c");
-  poly([[W + 30, 574], [W - 70, 528], [W - 150, 556], [W - 185, PANEL_Y + 6], [W + 30, PANEL_Y + 6]], "#1f5240");
+  poly([[-30, PANEL_Y + 6], [-30, 648], [60, 606], [150, 632], [215, 672], [235, PANEL_Y + 6]], "#173d2c");
+  poly([[-30, 664], [60, 620], [150, 646], [205, 682], [215, PANEL_Y + 6], [-30, PANEL_Y + 6]], "#1f5240");
+  poly([[W + 30, PANEL_Y + 6], [W + 30, 660], [W - 70, 620], [W - 165, 650], [W - 205, PANEL_Y + 6]], "#173d2c");
+  poly([[W + 30, 680], [W - 70, 636], [W - 150, 662], [W - 185, PANEL_Y + 6], [W + 30, PANEL_Y + 6]], "#1f5240");
   const savedSeed = seed; seed = 4242;
   for (let i = 0; i < 22; i++) {
     const left = i < 12, tx = left ? rr(-6, 205) : W - rr(-6, 185);
-    const ty = (left ? 512 : 530) + rr(0, 66), ts = rr(15, 30);
+    const ty = (left ? 624 : 640) + rr(0, 62), ts = rr(15, 30);
     poly([[tx, ty - ts], [tx - ts * 0.4, ty], [tx + ts * 0.4, ty]], "#0f2c1f");
   }
   seed = savedSeed;
   // foreground cloud wisps below the aircraft, warm-lit
-  [[150, 588, 190], [1130, 592, 210], [640, 600, 260]].forEach(c => {
+  [[150, 692, 190], [1130, 696, 210], [640, 702, 260]].forEach(c => {
     ell(c[0], c[1], c[2] / 2, 15, "#ffffff", 0.20); ell(c[0] - 40, c[1] - 9, c[2] / 3, 12, "#fff1dc", 0.24);
   });
 }
@@ -401,8 +390,9 @@ function planePose() {
 }
 function drawPlaneShadow() {
   const p = planePose();
-  ell(p.x + 46, PANEL_Y - 26 - S.py * 30, 190 - S.alt * 0.22, 20, "#04222e", 0.30);
-  ell(p.x + 46, PANEL_Y - 26 - S.py * 30, 120 - S.alt * 0.14, 12, "#04222e", 0.30);
+  const shy = clamp(p.y + 196 - S.alt * 0.34, 470, 668);
+  ell(p.x + 46, shy, 190 - S.alt * 0.22, 20, "#04222e", 0.30);
+  ell(p.x + 46, shy, 120 - S.alt * 0.14, 12, "#04222e", 0.30);
 }
 function drawChain() {
   const p = planePose();
@@ -418,7 +408,7 @@ function drawChain() {
     drawCrate(cx, cy, 20 - i * 1.1, c.col, String(i + 1));
     ax = cx; ay = cy + 16;
   });
-  if (S.chain.length) tag("TOW CHAIN ×" + S.chain.length + "  ·  NEXT DROP ×" + S.combo, p.x - 238, p.y + 168, 14, C.gold);
+  /* chain length lives on the floating gauge cluster, not as a world label */
 }
 function drawFlying() {
   S.flying.forEach(f => {
@@ -442,7 +432,7 @@ function drawFlying() {
 }
 function drawPlane() {
   const p = planePose();
-  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.bank * 0.42); ctx.scale(0.86, 0.86);
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.bank * 0.42); ctx.scale(0.98, 0.98);
   const R = C.red, RD = C.redDk;
   // wingtip vortices / twin contrails
   [-218, 218].forEach(wx => {
@@ -451,24 +441,28 @@ function drawPlane() {
     ctx.strokeStyle = "rgba(255,255,255,0.40)"; ctx.lineWidth = 11; ctx.stroke();
     ctx.strokeStyle = "rgba(255,255,255,0.80)"; ctx.lineWidth = 3.5; ctx.stroke();
   });
-  // tailplane + twin fins (behind fuselage)
-  poly([[-118, 44], [118, 44], [96, 66], [-96, 66]], RD);
-  poly([[-118, 44], [-96, 66], [-70, 60], [-88, 40]], R);
-  poly([[118, 44], [96, 66], [70, 60], [88, 40]], R);
-  [-104, 104].forEach(fx => {
-    poly([[fx - 13, 48], [fx + 13, 48], [fx + 9, -2], [fx - 6, -8]], R);
-    poly([[fx - 6, -8], [fx + 9, -2], [fx + 7, 12], [fx - 4, 8]], C.cream);
+  // tailplane + twin fins (behind fuselage): nearest to camera, so widest
+  poly([[-152, 40], [152, 40], [122, 68], [-122, 68]], RD);
+  poly([[-152, 40], [-122, 68], [-86, 60], [-110, 36]], R);
+  poly([[152, 40], [122, 68], [86, 60], [110, 36]], R);
+  line(-146, 52, 146, 52, "#5e0f08", 2.5); // elevator hinge line
+  [-132, 132].forEach(fx => {
+    poly([[fx - 15, 50], [fx + 15, 50], [fx + 10, -14], [fx - 8, -22]], R);
+    poly([[fx - 8, -22], [fx + 10, -14], [fx + 8, 2], [fx - 5, -2]], C.cream);
   });
   // floats + struts
   [-86, 86].forEach(fx => {
     line(fx * 0.45, 34, fx, 82, RD, 7); line(fx * 0.8, 30, fx, 82, RD, 6);
-    poly([[fx - 17, 84], [fx + 17, 84], [fx + 11, 104], [fx - 11, 104]], R);
-    poly([[fx - 17, 84], [fx + 17, 84], [fx + 14, 92], [fx - 14, 92]], C.cream);
-    ell(fx, 108, 20, 5, "#e8fff8", 0.5);
+    poly([[fx - 15, 72], [fx + 15, 72], [fx + 17, 96], [fx + 10, 112], [fx - 10, 112], [fx - 17, 96]], R);
+    poly([[fx - 15, 72], [fx + 15, 72], [fx + 16, 84], [fx - 16, 84]], C.cream);
+    poly([[fx + 8, 84], [fx + 17, 96], [fx + 10, 112], [fx + 4, 112]], RD); // shaded float flank
+    ell(fx, 116, 22, 5, "#e8fff8", 0.5);
   });
   line(-86, 92, 86, 92, RD, 5);
   // main wing (high wing, slight dihedral) with cream tips + roundels
-  poly([[-232, -52], [-52, -30], [52, -30], [232, -52], [224, -24], [52, -8], [-52, -8], [-224, -24]], R);
+  poly([[-232, -52], [-52, -30], [52, -30], [232, -52], [224, -24], [52, -8], [-52, -8], [-224, -24]],
+    grad(0, -56, 0, -4, [[0, "#ff6a3d"], [0.55, R], [1, RD]])); // sunlit top face into shaded trailing edge
+  poly([[-224, -24], [224, -24], [218, -16], [-218, -16]], "#5e0f08"); // wing thickness / shadow face
   poly([[-232, -52], [-176, -44], [-172, -19], [-224, -24]], C.cream);
   poly([[232, -52], [176, -44], [172, -19], [224, -24]], C.cream);
   poly([[-232, -52], [-206, -48], [-203, -22], [-224, -24]], "#22d3cc");
@@ -485,16 +479,21 @@ function drawPlane() {
   poly([[-46, 58], [-52, -6], [-34, -58], [-13, -84], [13, -84], [34, -58], [52, -6], [46, 58], [22, 74], [-22, 74]], R);
   poly([[-46, 58], [-52, -6], [-34, -58], [-20, -78], [-16, 60], [-22, 74]], "#f0442e");
   poly([[46, 58], [52, -6], [34, -58], [20, -78], [16, 60], [22, 74]], RD);
-  // cream cheatline + registration
-  rrect(-47, 15, 94, 23, 5, "#162636");
-  text("SKYHOOK", 0, 27, 15, "#ffe9a8", "center");
-  text("EX-07", 0, 56, 14, C.cream, "center");
-  // canopy with pilot silhouette + glint
-  ell(0, -52, 27, 34, "#17384a");
-  ell(0, -56, 21, 27, "#2e6ea6");
-  circ(0, -50, 10, "#f2c49b"); ell(0, -60, 11, 7, "#5b3a24"); // pilot head + cap
-  poly([[-19, -78], [-6, -82], [-14, -40], [-23, -44]], "rgba(255,255,255,0.5)");
-  line(0, -84, 0, -22, "#17384a", 3);
+  // cream cheatline, no billboard lettering on the hull
+  poly([[-49, 18], [49, 18], [47, 30], [-47, 30]], C.cream);
+  poly([[-49, 30], [47, 30], [46, 36], [-46, 36]], "#22d3cc");
+  // tall central fin rising from the tail cone, nearest the camera
+  poly([[-13, 70], [15, 70], [11, 6], [-7, -4]], R);
+  poly([[-7, -4], [11, 6], [10, 20], [-6, 12]], C.cream);
+  text("07", 1, 44, 15, "#ffe9a8", "center");
+  // low, swept canopy hugging the spine; lit instruments glow through the glass
+  ell(0, -50, 25, 27, "#17384a");
+  ell(0, -54, 19, 21, "#2e6ea6");
+  circ(0, -48, 9, "#f2c49b"); ell(0, -57, 10, 6.5, "#5b3a24"); // pilot head + cap
+  [[-11, -34, "#ffb84d"], [0, -31, "#7bf1c8"], [11, -34, "#ffb84d"], [-6, -27, "#7cf7ff"], [6, -27, "#ffd166"]]
+    .forEach(d => { circ(d[0], d[1], 4.6, d[2], 0.35); circ(d[0], d[1], 2.2, d[2]); });
+  poly([[-17, -72], [-6, -75], [-13, -42], [-20, -45]], "rgba(255,255,255,0.5)");
+  line(0, -76, 0, -26, "#17384a", 3);
   // engine cowling + spinning prop disc ahead of nose
   ell(0, -88, 24, 13, RD);
   const pa = S.t * 40;
@@ -517,13 +516,12 @@ function drawPlane() {
     ctx.quadraticCurveTo((p.x + rp.x) / 2, p.y - 60, rp.x, by);
     ctx.strokeStyle = "rgba(255,209,102,0.65)"; ctx.lineWidth = 3; ctx.stroke();
     circ(rp.x, by, 7, C.gold);
-    tag("SPACE = WHIP DROP", (p.x + rp.x) / 2 - 150, p.y - 96, 13.5, C.gold);
   }
 }
 
 // ---------- HUD + lit instrument panel ----------
 function tape(x, y, w, h, val, unit, label, step, fmt) {
-  rrect(x, y, w, h, 8, "rgba(10,28,38,0.72)", C.hudDim, 1.5);
+  rrect(x, y, w, h, 8, "rgba(10,28,38,0.34)", "rgba(184,255,233,0.30)", 1.2);
   const cy = y + h / 2;
   for (let d = -4; d <= 4; d++) {
     const v = Math.round((val + d * step) / step) * step;
@@ -540,8 +538,8 @@ function tape(x, y, w, h, val, unit, label, step, fmt) {
 }
 function drawHUD() {
   // heading tape top centre
-  const hx = W / 2 - 230, hy = 16, hw = 460;
-  rrect(hx, hy, hw, 44, 9, "rgba(10,28,38,0.72)", C.hudDim, 1.5);
+  const hx = W / 2 - 230, hy = 14, hw = 460;
+  rrect(hx, hy, hw, 40, 9, "rgba(10,28,38,0.34)", "rgba(184,255,233,0.30)", 1.2);
   for (let d = -60; d <= 60; d += 10) {
     const v = ((Math.round(S.hdg / 10) * 10 + d) % 360 + 360) % 360;
     const xx = W / 2 + (d - (S.hdg - Math.round(S.hdg / 10) * 10)) * 3.4;
@@ -549,24 +547,20 @@ function drawHUD() {
     const lab = v === 0 ? "N" : v === 90 ? "E" : v === 180 ? "S" : v === 270 ? "W" : String(v / 10).padStart(2, "0");
     text(lab, xx, hy + 17, v % 90 === 0 ? 17 : 13, v % 90 === 0 ? C.amber : C.hud, "center");
   }
-  poly([[W / 2 - 10, hy + 44], [W / 2 + 10, hy + 44], [W / 2, hy + 58]], C.amber);
-  rrect(W / 2 - 56, hy + 62, 112, 32, 6, "rgba(255,184,77,0.16)", C.amber, 1.5);
-  text("HDG " + String(Math.round(S.hdg)).padStart(3, "0") + "°", W / 2, hy + 79, 17, "#ffffff", "center");
-  if (S.mode !== "title") tape(26, 150, 104, 300, S.spd, "KT", "SPD", 20, v => String(v));
-  if (S.mode !== "log") tape(W - 130, 150, 104, 300, S.alt, "FT", "ALT", 100, v => String(v));
-  // score block top-left, objective top-right
-  rrect(26, 16, 254, 96, 10, "rgba(10,28,38,0.72)", C.hudDim, 1.5);
-  text("SCORE", 44, 38, 13, C.hudDim, "left");
-  text(String(S.score).padStart(6, "0"), 44, 66, 30, "#ffffff", "left");
-  text("COMBO ×" + S.combo + "   DELIVERED " + S.delivered, 44, 94, 14, C.gold, "left");
-  rrect(W - 300, 16, 274, 96, 10, "rgba(10,28,38,0.72)", C.hudDim, 1.5);
-  text("CONTRACT", W - 282, 38, 13, C.hudDim, "left");
-  text("Hook crates → whip-drop ring", W - 282, 62, 15, "#ffffff", "left");
+  poly([[W / 2 - 9, hy + 40], [W / 2 + 9, hy + 40], [W / 2, hy + 52]], C.amber);
+  rrect(W / 2 - 52, hy + 56, 104, 30, 6, "rgba(255,184,77,0.16)", C.amber, 1.5);
+  text("HDG " + String(Math.round(S.hdg)).padStart(3, "0") + "°", W / 2, hy + 72, 16, "#ffffff", "center");
+  if (S.mode !== "title") tape(20, 168, 76, 252, S.spd, "KT", "SPD", 20, v => String(v));
+  if (S.mode !== "log") tape(W - 96, 168, 76, 252, S.alt, "FT", "ALT", 100, v => String(v));
+  // minimal score top-left, timer top-right; no boxes, no repeated data
+  text(String(S.score).padStart(6, "0"), 26, 40, 29, "#ffffff", "left");
+  text("×" + S.combo + " COMBO · " + S.delivered + " DELIVERED", 27, 68, 13.5, C.gold, "left");
   const mm = Math.floor(Math.max(S.timeLeft, 0) / 60), ss = Math.floor(Math.max(S.timeLeft, 0) % 60);
-  text(mm + ":" + String(ss).padStart(2, "0") + "   CHAIN " + S.chain.length + "/6", W - 282, 90, 16, S.timeLeft < 15 ? C.coral : C.mint, "left");
-  if (S.msgT > 0) {
+  text(mm + ":" + String(ss).padStart(2, "0"), W - 26, 40, 29, S.timeLeft < 15 ? C.coral : "#ffffff", "right");
+  text("CHAIN " + S.chain.length + "/6", W - 27, 68, 13.5, C.mint, "right");
+  if (S.msgT > 0 && S.mode !== "whip") {
     ctx.globalAlpha = clamp(S.msgT, 0, 1);
-    text(S.msg, W / 2, 138, 30, C.gold, "center");
+    text(S.msg, W / 2, 124, 25, C.gold, "center");
     ctx.globalAlpha = 1;
   }
 }
@@ -588,46 +582,40 @@ function gauge(cx, cy, r, frac, label, val, col) {
   text(label, cx, cy + r + 13, 11.5, C.hudDim, "center");
 }
 function drawPanel() {
-  ctx.fillStyle = grad(0, PANEL_Y, 0, H, [[0, "#1a3542"], [0.12, C.panel], [1, "#08161f"]]);
-  ctx.fillRect(0, PANEL_Y, W, H - PANEL_Y);
-  line(0, PANEL_Y, W, PANEL_Y, C.amber, 3);
-  for (let i = 0; i < 26; i++) circ(24 + i * 49, PANEL_Y + 10, 2.6, "#3d6070");
-  const cy = PANEL_Y + 52;
-  // attitude indicator
-  const ax = 108;
+  // floating lit-instrument cluster over the sea, bottom-left: attitude (rolls
+  // with the real bank), hook load, compass. No opaque panel strip.
+  const cy = H - 62;
+  const ax = 74;
+  circ(ax, cy, 46, "rgba(10,28,38,0.45)");
   circ(ax, cy, 40, "#2e6ea6");
   ctx.beginPath(); ctx.arc(ax, cy, 37, -S.bank * 0.42 + S.py * 0.35, Math.PI - S.bank * 0.42 + S.py * 0.35);
   ctx.closePath(); ctx.fillStyle = "#8a5527"; ctx.fill();
-  line(ax - 34, cy + S.py * 10 + S.bank * 14, ax + 34, cy + S.py * 10 - S.bank * 14, "#ffffff", 2.5);
+  line(ax - 34, cy + S.py * 10 + S.bank * 16, ax + 34, cy + S.py * 10 - S.bank * 16, "#ffffff", 2.5);
   [-16, 16].forEach(d => line(ax - 12, cy + d + S.py * 10, ax + 12, cy + d + S.py * 10, "rgba(255,255,255,0.8)", 1.6));
   poly([[ax - 26, cy], [ax - 8, cy], [ax, cy + 7], [ax + 8, cy], [ax + 26, cy]], "rgba(0,0,0,0)", C.amber, 3.5);
-  ctx.beginPath(); ctx.arc(ax, cy, 40, 0, Math.PI * 2); ctx.strokeStyle = C.panelEdge; ctx.lineWidth = 3; ctx.stroke();
-  text("ATTITUDE", ax, cy + 53, 11.5, C.hudDim, "center");
-  gauge(228, cy, 36, S.spd / 260, "AIRSPEED KT", String(Math.round(S.spd)), C.mint);
-  gauge(336, cy, 36, S.alt / 600, "ALTIMETER FT", String(Math.round(S.alt)), "#7fc4c9");
-  // compass card
-  const kx = 444;
-  circ(kx, cy, 38, "#0a1a24");
-  ctx.beginPath(); ctx.arc(kx, cy, 38, 0, Math.PI * 2); ctx.strokeStyle = C.panelEdge; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.arc(ax, cy, 42, 0, Math.PI * 2); ctx.strokeStyle = "rgba(255,184,77,0.75)"; ctx.lineWidth = 2.5; ctx.stroke();
+  text("ATTITUDE", ax, cy + 56, 11, C.hud, "center");
+  circ(176, cy, 44, "rgba(10,28,38,0.45)");
+  gauge(176, cy, 38, S.chain.length / 6, "HOOK LOAD", S.chain.length + " / 6", C.coral);
+  const kx = 272;
+  circ(kx, cy, 44, "rgba(10,28,38,0.45)");
+  circ(kx, cy, 38, "rgba(10,26,36,0.88)");
+  ctx.beginPath(); ctx.arc(kx, cy, 38, 0, Math.PI * 2); ctx.strokeStyle = "rgba(184,255,233,0.5)"; ctx.lineWidth = 2.5; ctx.stroke();
   ["N", "E", "S", "W"].forEach((L, i) => {
     const a = -Math.PI / 2 + i * Math.PI / 2 - S.hdg * Math.PI / 180;
     text(L, kx + Math.cos(a) * 26, cy + Math.sin(a) * 26, 14, L === "N" ? C.coral : C.hud, "center");
   });
   poly([[kx - 7, cy - 34], [kx + 7, cy - 34], [kx, cy - 22]], C.amber);
   circ(kx, cy, 4, C.amber);
-  text("COMPASS " + String(Math.round(S.hdg)).padStart(3, "0") + "°", kx, cy + 53, 11.5, C.hudDim, "center");
-  gauge(552, cy, 36, 0.35 + S.throttle * 0.6, "RPM ×100", String(Math.round(14 + S.throttle * 13)), C.amber);
-  gauge(660, cy, 36, S.chain.length / 6, "HOOK LOAD", S.chain.length + " / 6", C.coral);
-  gauge(768, cy, 36, clamp(S.timeLeft / 90, 0, 1), "CONTRACT TIME", Math.max(Math.ceil(S.timeLeft), 0) + "s", "#f72585");
-  // whip charge bar + controls
-  const bx = 852, bw = 392;
-  text("WHIP CHARGE — skim <60 FT to charge", bx, cy - 34, 13.5, C.hud, "left");
-  rrect(bx, cy - 20, bw, 26, 8, "#0a1a24", C.panelEdge, 2);
+  text("COMPASS " + String(Math.round(S.hdg)).padStart(3, "0") + "\u00b0", kx, cy + 53, 11, C.hud, "center");
+  // whip charge, slim, bottom-right
+  const bx = W - 356, bw = 330, by = H - 58;
+  text("WHIP CHARGE", bx, by - 22, 12.5, C.hud, "left");
+  text(Math.round(clamp(S.whipCharge, 0, 1) * 100) + "%", bx + bw, by - 22, 14, "#ffffff", "right");
+  rrect(bx, by - 10, bw, 20, 7, "rgba(10,26,36,0.55)", "rgba(184,255,233,0.4)", 1.5);
   const wf = clamp(S.whipCharge, 0, 1);
-  if (wf > 0.02) rrect(bx + 3, cy - 17, (bw - 6) * wf, 20, 6, grad(bx, 0, bx + bw, 0, [[0, "#2ec4b6"], [0.7, C.gold], [1, C.coral]]));
-  text(Math.round(wf * 100) + "%", bx + bw - 34, cy - 34, 15, "#ffffff", "right");
-  text("←→ bank · ↑↓ climb · SHIFT boost · SPACE drop · R · M", bx, cy + 26, 13.5, C.hudDim, "left");
-  text("Mouse steers too — longer chain, bigger multiplier.", bx, cy + 48, 13.5, C.hudDim, "left");
+  if (wf > 0.02) rrect(bx + 3, by - 7, (bw - 6) * wf, 14, 5, grad(bx, 0, bx + bw, 0, [[0, "#2ec4b6"], [0.7, C.gold], [1, C.coral]]));
+  text("skim <60 FT to charge", bx, by + 26, 12, C.hudDim, "left");
 }
 
 // ---------- overlays ----------
@@ -690,8 +678,17 @@ function drawLog() {
 function draw() {
   ctx.save();
   if (S.shake > 0) ctx.translate((rnd() - 0.5) * S.shake * 14, (rnd() - 0.5) * S.shake * 10);
+  // chase camera rolls with the bank: the whole world tilts, HUD stays level
+  ctx.save();
+  ctx.translate(W / 2, H * 0.44); ctx.rotate(-S.bank * 0.30); ctx.scale(1.09, 1.09);
+  ctx.translate(-W / 2, -H * 0.44);
   drawSky(); drawSea();
   [...S.islands].sort((a, b) => a.z - b.z).forEach(drawIsland);
+  // warm atmospheric haze swallowing the far shore
+  [[HORIZON - 70, 46, 0.07], [HORIZON - 34, 52, 0.13], [HORIZON + 8, 44, 0.09]].forEach(band => {
+    ctx.globalAlpha = band[2]; ctx.fillStyle = "#ffcd91";
+    ctx.fillRect(-90, band[0], W + 180, band[1]); ctx.globalAlpha = 1;
+  });
   S.currents.forEach(drawCurrent);
   [...S.clouds].sort((a, b) => a.z - b.z).forEach(drawCloud);
   S.storms.forEach(drawStorm);
@@ -700,6 +697,7 @@ function draw() {
   drawBalloons();
   drawWorldTags();
   drawForeground();
+  ctx.restore();
   drawPlaneShadow(); drawChain(); drawFlying(); drawPlane();
   ctx.restore();
   if (S.flash > 0) { ctx.fillStyle = "rgba(255,240,200," + S.flash * 0.35 + ")"; ctx.fillRect(0, 0, W, H); }
@@ -856,6 +854,14 @@ if (canvas.addEventListener) {
 // ---------- showcase states (real scene, staged numbers) ----------
 function stageShot(name) {
   S.t = 3.2; S.dist = 40;
+  // sparse sky for the cover: three balloon crates, strict near-big far-small
+  S.balloons = [
+    { x: -0.62, alt: 268, z: 0.34, col: "#ffb84d", got: false, bob: 1.2 },
+    { x: 0.02, alt: 322, z: 0.58, col: "#2ec4b6", got: false, bob: 3.1 },
+    { x: 0.58, alt: 296, z: 0.80, col: "#ffd166", got: false, bob: 5.0 },
+  ];
+  S.storms = [{ x: -1.05, alt: 330, z: 0.62 }, { x: 1.1, alt: 200, z: 0.9 }];
+  S.currents = [{ x: -0.5, alt: 150, z: 0.42 }];
   const chain5 = CRATE_COLS.slice(0, 5).map(col => ({ col }));
   if (name === "title") {
     S.gates = [{ x: 0.85, alt: 380, z: 0.55, hit: false }, { x: -0.4, alt: 180, z: 0.9, hit: true }];
@@ -863,8 +869,8 @@ function stageShot(name) {
       chain: chain5.slice(0, 3), score: 0, combo: 4, delivered: 0, timeLeft: 90, whipCharge: 0.55, ringX: 0.3, ringZ: 0.6 });
   } else if (name === "whip") {
     S.gates = [{ x: -0.55, alt: 260, z: 0.50, hit: false }, { x: -0.55, alt: 260, z: 0.88, hit: true }];
-    Object.assign(S, { mode: "whip", px: -0.08, py: -0.72, bank: 0.66, spd: 215, alt: 45, hdg: 112,
-      chain: [], score: 5440, combo: 6, delivered: 11, hooked: 16, timeLeft: 41, whipCharge: 0.08, ringX: 0.1, ringZ: 0.42, flash: 0.4 });
+    Object.assign(S, { mode: "whip", px: -0.08, py: -0.72, bank: 0.66, spd: 218, alt: 47, hdg: 112,
+      chain: [], score: 5447, combo: 6, delivered: 11, hooked: 16, timeLeft: 41, whipCharge: 0.09, ringX: 0.1, ringZ: 0.42, flash: 0.4 });
     const rp = proj(S.ringX, 0, S.ringZ), by = seaY(S.ringZ), p = planePose();
     S.flying = CRATE_COLS.slice(0, 5).map((col, i) => {
       const k = 0.34 + i * 0.13, x0 = p.x - 44 - i * 62, y0 = p.y + 108 + i * 30;
@@ -878,9 +884,9 @@ function stageShot(name) {
       chain: [], score: 5120, combo: 1, bestCombo: 6, delivered: 17, hooked: 19, timeLeft: 0, whipCharge: 0.3, ringX: -0.3, ringZ: 0.55 });
   } else { // play — the cover
     S.gates = [{ x: 0.10, alt: 238, z: 0.50, hit: false }, { x: -0.52, alt: 150, z: 0.88, hit: true }];
-    Object.assign(S, { mode: "play", px: -0.18, py: -0.08, bank: -0.46, spd: 142, alt: 210, hdg: 74,
-      chain: chain5, score: 1840, combo: 6, delivered: 6, hooked: 11, timeLeft: 63, whipCharge: 0.72, ringX: 0.26, ringZ: 0.56 });
-    S.msg = "CHAIN ×5 — LINE UP THE RING!"; S.msgT = 2;
+    Object.assign(S, { mode: "play", px: -0.20, py: -0.10, bank: -0.52, spd: 147, alt: 213, hdg: 74,
+      chain: chain5, score: 1847, combo: 6, delivered: 6, hooked: 11, timeLeft: 63, whipCharge: 0.73, ringX: 0.26, ringZ: 0.56 });
+    S.msg = ""; S.msgT = 0;
   }
   draw();
 }
